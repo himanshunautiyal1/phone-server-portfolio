@@ -4,6 +4,11 @@ on:
   push:
     branches: [ main ]
 
+# Add these permissions for creating releases
+permissions:
+  contents: write
+  actions: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,23 +38,29 @@ jobs:
           next.config.js \
           --exclude=.next/cache
       
+    - name: Get the next version number
+      id: get_version
+      run: |
+        # Get the latest tag or default to v1
+        LATEST_TAG=$(curl -s "https://api.github.com/repos/${{ github.repository }}/releases/latest" | grep '"tag_name"' | cut -d '"' -f 4)
+        if [ -z "$LATEST_TAG" ]; then
+          echo "version=v1" >> $GITHUB_OUTPUT
+        else
+          # Increment version number
+          VERSION_NUM=$(echo $LATEST_TAG | sed 's/v//')
+          NEW_VERSION=$((VERSION_NUM + 1))
+          echo "version=v$NEW_VERSION" >> $GITHUB_OUTPUT
+        fi
+        
     - name: Create GitHub Release
       id: create_release
-      uses: actions/create-release@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      uses: softprops/action-gh-release@v2
       with:
-        tag_name: v${{ github.run_number }}
-        release_name: Build ${{ github.run_number }}
+        tag_name: ${{ steps.get_version.outputs.version }}
+        name: Release ${{ steps.get_version.outputs.version }}
+        files: deployment.tar.gz
         draft: false
         prerelease: false
-        
-    - name: Upload Release Asset
-      uses: actions/upload-release-asset@v1
+        generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        upload_url: ${{ steps.create_release.outputs.upload_url }}
-        asset_path: ./deployment.tar.gz
-        asset_name: deployment.tar.gz
-        asset_content_type: application/gzip
