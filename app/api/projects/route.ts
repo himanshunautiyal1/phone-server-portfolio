@@ -21,6 +21,7 @@ const projects = [
 export async function GET() {
   return NextResponse.json({
     success: true,
+    test: "to check if it changed",
     data: projects,
   });
 }
