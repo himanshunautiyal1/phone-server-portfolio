@@ -32,11 +32,11 @@ jobs:
     - name: Create deployment package
       run: |
         tar -czf deployment.tar.gz \
+          --exclude=.next/cache \
           .next \
           public \
           package.json \
-          next.config.js \
-          --exclude=.next/cache
+          next.config.ts 
       
     - name: Get the next version number
       id: get_version
